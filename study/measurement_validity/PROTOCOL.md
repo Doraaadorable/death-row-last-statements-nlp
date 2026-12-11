@@ -10,7 +10,7 @@ Eaton & Theuer (2009) coded Texas last statements by hand, with two-coder kappas
 
 Version 1.3 adds a supervised question:
 
-> Can a BERT classifier trained on Eaton & Theuer's expert coding reproduce this study's blind human coding on statements it has not seen?
+> Can a BERT classifier trained on Eaton & Theuer's expert coding reproduce this study's blind human coding on statements it has not seen? Does adding statements from other states help?
 
 Each result applies to the specific rules tested: this keyword list, these two topic-model rules, this prompt with this model, and this fine-tuning recipe with these training labels. For apology, every method is scored on both this codebook's definition and Eaton & Theuer's broader one, so the results also show how far a model trained on the broader definition separates apology from condolence. The central output is the pattern of errors, such as condolence read as apology, accident read as denial, or a theme detected only when it dominates a statement. These confusions decide what a count of "apologies" or "innocence claims" actually measures.
 
@@ -56,20 +56,29 @@ No method is tuned on the study sample. The dictionary and topic rules were writ
 
 ## Supervised methods (version 1.3, `bert_classify.py`, `tfidf_classify.py`)
 
-**Primary training set: Eaton & Theuer's codes.** Their two raters coded 305 statements from executions in 1982–2007, with kappas of .89–.99. Their apology variable maps to `apology` and their claims-of-innocence variable to `innocence`; present is `1`, absent `0`, unclear `u` (their unclear also holds coder disagreements, which are therefore left out of training). Statements are matched to execution numbers by name and execution date. The codes are third-party data: they stay outside version control (`coding/eaton_theuer*` is in `.gitignore`), are used only under the terms the authors set, and only statistics derived from them are published. 98 of the 150 study-sample statements fall in their period; those they coded are removed from training and used only for the comparison of the two teams of human coders below. How many statements they coded, how many match this corpus, and so the size of the training set (at most about 200) and its positive counts are known only after matching. Matching stops on duplicate or unmatched execution numbers; the counts of matched, removed and usable statements and of positives are recorded in `outputs/<model>_run_eaton_theuer.json`. The two coders of this study code only the study sample.
+**Primary training set: Eaton & Theuer's codes for Texas.** Judy Eaton shared the group's current coded data on 27 November 2026: 1,560 executions in the United States from 1977 to 2022, 1,102 of them with a last statement, each coded `0`/`1` on the variables of the 2009 article and others, together with the text of each statement as a Word file. The 2009 article reports kappas of .89–.99 for its 305 Texas statements from 1982–2007; reliability for the later and non-Texas statements is to be confirmed with the authors. `import_eaton_theuer.py` converts the data:
+
+- Their apology variable maps to `apology`, claims of innocence to `innocence`, and empathy is kept for one comparison below. Present is `1`, absent `0`; a blank or other entry becomes `u` and is left out of training.
+- Texas statements are matched to TDCJ execution numbers by last name and execution year (±1), with the first name as a tiebreak. Nine spellings or years that differ from the TDCJ index are corrected by a fixed list, and four federal executions of people convicted in Texas are left out. A match made without both names must share most of its text with the TDCJ version. Matching stops on any unmatched statement or duplicate execution number.
+- Each model trains on the text Eaton & Theuer coded, from their Word files, because their codes belong to that text. For 10% of Texas statements their version differs from the TDCJ text (word-sequence similarity below 0.8), for example a spoken statement where TDCJ gives a written one. Statements without a Word file are left out.
+- Of the 458 Texas statements, 144 are in the study sample. They are removed from training and used only for the comparison of the two teams of human coders below. The Texas training set is the remaining **313** statements (103 apology, 56 innocence).
+
+The counts, the corrected matches and the SHA-256 of the converted file are in `eaton_theuer_matching.json`, which is frozen. The codes and texts are third-party data: they stay outside version control (`coding/eaton_theuer*` is in `.gitignore`), are used only under the terms the authors set, and only statistics derived from them are published. The two coders of this study code only the study sample.
+
+**All-states model (`bert_all`, `tfidf_all`).** The same recipe trained on all **936** statements from 34 states outside the study sample (276 apology, 130 innocence). Compared with `bert`, it shows whether statements from other states, coded with the same scheme, improve the classification of Texas statements.
 
 Their definitions differ from this codebook in two ways that shape the result (codebook differences 1 and 2):
 
 - **Apology.** They code an apology whenever the speaker said they were sorry, including sorrow for the family's loss. A model trained on their labels learns this broader definition, so its primary apology comparison is with `apology_broad` (apology or condolence). Scored against this codebook's narrower apology, it is expected to mark condolences as apologies; that score measures whether anything in their labels lets the model separate the two. Its apology predictions are expected to be close to the keyword dictionary's, which detects the same word.
 - **Innocence.** Their variable probably excludes legal justification, so the model's innocence predictions are compared with factual innocence as well as with all innocence claims.
 
-**Fallback training set: this study's codebook.** If Eaton & Theuer's codes have not arrived by 15 January 2027, or cannot be matched to the corpus, the training set is the 280 statements outside the study sample and the development sample (`training_sample.csv`, `make_training_sample.py`, seed 20261111), split at random into 140 per coder. Each coder codes their half alone with the frozen codebook (`coding/train_A.xlsx`, `coding/train_B.xlsx`), after adjudication of the study sample. If both sets exist, both models are reported, `bert` (Eaton & Theuer) and `bert_own` (this codebook).
+**Fallback training set: this study's codebook.** Used only if the authors do not permit the use of their codes. The training set is the 280 statements outside the study sample and the development sample (`training_sample.csv`, `make_training_sample.py`, seed 20261111), split at random into 140 per coder. Each coder codes their half alone with the frozen codebook (`coding/train_A.xlsx`, `coding/train_B.xlsx`), after adjudication of the study sample. The models are then `bert_own` and `tfidf_own`.
 
 **Model and training.** `google-bert/bert-base-uncased`, fine-tuned separately for each construct as a binary classifier. Items coded `u` are left out of training. Statements longer than 512 tokens keep their first 128 and last 382 tokens. Learning rate 2e-5, 4 epochs, batch size 16, weight decay 0.01, linear schedule with 10% warmup, cross-entropy with the positive class weighted by the negative-to-positive ratio. These settings are fixed in advance: there is no hyperparameter search and no validation split. Five seeds are trained; the prediction is `1` when the mean positive-class probability over the five seeds is at least 0.5.
 
-**Learning curve.** The same recipe is also trained on nested random subsets of 25% and 50% of the training statements (seed 20261111), five seeds each. A subset, or a full training set, that contains only one class is not trained; the run is listed as skipped and reported as not estimable. The training rules are not changed to fill it.
+**Learning curve.** The same recipe is also trained on nested random subsets of 25% and 50% of the training statements (seed 20261111), five seeds each: 78, 156 and 313 Texas statements, and 234, 468 and 935 for all states (one statement has a blank code). A subset, or a full training set, that contains only one class is not trained; the run is listed as skipped and reported as not estimable. The training rules are not changed to fill it.
 
-The model revision, library versions, GPU and training counts are written to `outputs/bert_run_<labels>.json`.
+The model revision, library versions, GPU and training counts are written to `outputs/bert_run_<labels>.json`, with `<labels>` one of `eaton_theuer`, `eaton_theuer_all` or `own`.
 
 **Supervised baseline (`tfidf_classify.py`).** TF-IDF on word unigrams and bigrams (lowercased, minimum document frequency 2, sublinear term frequency) with logistic regression (C = 1, balanced class weights, liblinear). It is trained on exactly the same statements, labels and learning-curve subsets as BERT, with settings fixed in advance. The fit is deterministic, so there is one run per training size. The comparison of `bert` with `tfidf` separates what BERT adds from what supervision on these labels alone achieves.
 
@@ -79,17 +88,17 @@ The model revision, library versions, GPU and training counts are written to `ou
 
 **Method performance.** Per construct and method, against the adjudicated labels: precision, recall, F1 and accuracy with 95% bootstrap intervals, and the paired F1 difference between each pair of methods. Items are resampled independently, one statement per person.
 
-**Supervised methods.** `bert` and `tfidf` (Eaton & Theuer's codes) and, if used, `bert_own` and `tfidf_own` (this codebook) enter every table above as further methods, including the paired F1 differences. Cohen's kappa between the predictions of every pair of methods is reported (`method_agreement.csv`), so that the expected closeness of `bert` and the dictionary on apology is measured rather than assumed. Per seed and training size, F1 is reported without intervals (`supervised_run_metrics.csv`): the spread across BERT seeds shows how stable fine-tuning is at this data size, and the three training sizes form the learning curve for both models.
+**Supervised methods.** `bert` and `tfidf` (Texas), `bert_all` and `tfidf_all` (all states) and, if used, `bert_own` and `tfidf_own` (this codebook) enter every table above as further methods, including the paired F1 differences. Cohen's kappa between the predictions of every pair of methods is reported (`method_agreement.csv`), so that the expected closeness of `bert` and the dictionary on apology is measured rather than assumed. Per seed and training size, F1 is reported without intervals (`supervised_run_metrics.csv`): the spread across BERT seeds shows how stable fine-tuning is at this data size, and the three training sizes form the learning curve for both models.
 
 **Coder imprint.** Before adjudication, every method is scored against each coder's own labels (`coder_specific_f1.csv`). If the fallback training set is used, a gap between F1 against coder A and against coder B that is larger for `bert_own` than for the unsupervised methods would show the model following one coder's reading; training labels by coder are counted in `bert_run_own.json`.
 
-**Two teams of human coders.** For study-sample statements that Eaton & Theuer coded, their codes are compared with the adjudicated labels: agreement, kappa and the counts of statements only one side marked `1` (`eaton_theuer_agreement.csv`).
+**Two teams of human coders.** For study-sample statements that Eaton & Theuer coded in the same version of the text (similarity at least 0.8; 129 of the 144), their codes are compared with the adjudicated labels: agreement, kappa and the counts of statements only one side marked `1` (`eaton_theuer_agreement.csv`). Their apology is compared with `apology` and `apology_broad`, innocence with `innocence` and `innocence_factual`, and their empathy variable with condolence.
 
 **Factual innocence.** Innocence is also evaluated with legal-justification claims (**L**) set aside, which is closer to Eaton & Theuer's variable. F/L agreement is reported for items both coders coded `1`.
 
 **Broad apology.** Every method's apology prediction is also scored against `apology_broad`, apology or condolence, which is `u` when neither is `1` and either is `u`. Agreement between the coders is reported for condolence and `apology_broad` as for the other variables, and condolence is adjudicated with them.
 
-**Prevalence.** The share of positives in the sample, with a Wilson interval, for every target and for condolence. Eaton & Theuer cover 1982–2007, so the comparison of `apology_broad` with their 32.5% is descriptive.
+**Prevalence.** The share of positives in the sample, with a Wilson interval, for every target and for condolence. The comparison of `apology_broad` with the 32.5% reported for 1982–2007 is descriptive.
 
 **Exposure groups.** Agreement and each method's metrics are reported separately for the 35 items with documented project exposure and the 115 without, as point estimates.
 
@@ -104,7 +113,7 @@ The model revision, library versions, GPU and training counts are written to `ou
 - All methods are reported for both constructs.
 - Errors on narrow apology that disappear under `apology_broad` are differences between coding definitions, not failures of a model; the two scores are reported side by side for that reason.
 - A model's score describes agreement with human coding of the text on this evaluation set. It is not evidence about the speakers' inner states.
-- The supervised method learns from expert human coding, so its result shows whether that coding is learnable from at most about 200 examples and transfers to this codebook; the learning curve shows whether more coded statements would be likely to help.
+- The supervised method learns from expert human coding, so its result shows whether that coding is learnable from about 300 Texas statements and transfers to this codebook. The learning curve shows whether more Texas statements would be likely to help, and `bert_all` whether statements from other states do.
 
 ## Amendments (all before coding)
 
@@ -122,16 +131,17 @@ An external review of version 1.0 led to five changes:
 
 Wording only: this protocol is rewritten more concisely, the purpose of the study as groundwork is stated, and the description of `nmf_top2` no longer calls it a test of presence. Every rule and analysis is unchanged, and so are the codebook, sample, coding sheets and prompt.
 
-### Version 1.3 (November 2026)
+### Version 1.3 (November–December 2026)
 
 Adds the supervised method, at the suggestion of the supervising professor, before either coder started the study sample:
 
 1. **Condolence** is added to the codebook (version 1.1) and the coding sheets, and `apology_broad` (apology or condolence) is added as a target, so that results can be set against Eaton & Theuer's apology variable without giving up the distinction between apology and condolence. No coding had started.
-2. **Primary training set**: Eaton & Theuer's codes, requested from the authors on 9 November 2026, with the mapping rules above.
-3. **Fallback training set**: the remaining 280 statements, 140 coded by each coder, used if the codes have not arrived by 15 January 2027 (`make_training_sample.py`, `training_sample.csv`, `coding/train_A.xlsx`, `coding/train_B.xlsx`).
+2. **Primary training set**: Eaton & Theuer's codes, requested from the authors on 9 November 2026 and received on 27 November 2026, converted by `import_eaton_theuer.py` with the rules above. The data cover all states to 2022, so the all-states model `bert_all` (with `tfidf_all`) is added.
+3. **Fallback training set**: the remaining 280 statements, 140 coded by each coder, used only if the authors do not permit the use of their codes (`make_training_sample.py`, `training_sample.csv`, `coding/train_A.xlsx`, `coding/train_B.xlsx`).
 4. **`bert_classify.py`** and the TF-IDF baseline **`tfidf_classify.py`**, with the settings above, and `SUPERVISED_THRESHOLD` in `methods.py`.
-5. **Analysis**: the supervised method in all tables, per-seed and learning-curve results, agreement between methods, coder-specific F1 and the comparison with Eaton & Theuer's codes (`analyze.py`).
-6. **Lock**: `bert_classify.py`, `tfidf_classify.py`, `make_training_sample.py` and `training_sample.csv` are added to the lock; the training sheets and supervised predictions are added to the results that block later amendments.
+5. **Analysis**: the supervised methods in all tables, per-seed and learning-curve results, agreement between methods, coder-specific F1 and the comparison with Eaton & Theuer's codes on statements with the same text (`analyze.py`).
+6. **Lock**: `bert_classify.py`, `tfidf_classify.py`, `import_eaton_theuer.py`, `eaton_theuer_matching.json`, `make_training_sample.py` and `training_sample.csv` are added to the lock; the training sheets and supervised predictions are added to the results that block later amendments.
+7. **Blinding**: the spreadsheet from the authors holds their codes for 144 study-sample statements. Coder A received it on 11 December 2026 and has not looked up any study-sample statement in it; it is converted by script, and coder B does not receive it.
 
 The study sample, the items and order of the coding sheets, the unsupervised methods and the LLM prompt are unchanged.
 

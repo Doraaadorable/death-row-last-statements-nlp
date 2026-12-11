@@ -48,6 +48,7 @@ def cohen_kappa(a, b, categories=VALUES):
 
 
 MIN_DEFINED_SHARE = 0.95  # protocol v1.1
+SAME_TEXT = 0.8  # protocol v1.3: E&T coded the same version of the text (import_eaton_theuer.py)
 
 
 def bootstrap(stat, n, n_boot=N_BOOT, seed=BOOT_SEED):
@@ -269,8 +270,9 @@ def evaluate():
     else:
         print("No LLM predictions found; evaluating dictionary and NMF only.")
     supervised_runs = {}
-    for model, source, name in (("bert", "eaton_theuer", "bert"), ("bert", "own", "bert_own"),
-                                ("tfidf", "eaton_theuer", "tfidf"), ("tfidf", "own", "tfidf_own")):
+    for model, source, name in (("bert", "eaton_theuer", "bert"), ("bert", "eaton_theuer_all", "bert_all"),
+                                ("bert", "own", "bert_own"), ("tfidf", "eaton_theuer", "tfidf"),
+                                ("tfidf", "eaton_theuer_all", "tfidf_all"), ("tfidf", "own", "tfidf_own")):
         path = OUTPUTS / f"{model}_predictions_{source}.csv"
         if path.exists():
             runs = pd.read_csv(path, dtype={"item_id": str})
@@ -281,7 +283,8 @@ def evaluate():
             auto[name] = [int(mean_prob[(i, c)] >= methods.SUPERVISED_THRESHOLD) if (i, c) in mean_prob.index
                           else np.nan for i, c in zip(auto.item_id, auto.construct)]
     method_cols = [m for m in ("dictionary", "nmf", "nmf_top2", "llm", "llm_uncertain_as_1",
-                               "tfidf", "tfidf_own", "bert", "bert_own") if m in auto.columns]
+                               "tfidf", "tfidf_all", "tfidf_own", "bert", "bert_all", "bert_own")
+                   if m in auto.columns]
     coders = {c: read_sheet(find_sheet(c)) for c in ("A", "B")}
     auto.to_csv(OUTPUTS / "auto_predictions.csv", index=False)
     gold.reset_index().to_csv(OUTPUTS / "gold_labels.csv", index=False)
@@ -361,17 +364,20 @@ def evaluate():
                                        - classification_metrics(yy[i], p1[i])["f1"], len(yy))
                 diff_rows.append({"construct": col, "comparison": f"{m2} minus {m1}", "n_items": int(both.sum()),
                                   "f1_difference": delta, "ci_low": lo_d, "ci_high": hi_d})
-    # Eaton & Theuer's codes against the adjudicated labels, for sample statements they coded.
+    # Eaton & Theuer's codes against the adjudicated labels, for sample statements they coded in
+    # the same version of the text. Their empathy variable is set against condolence.
     et_path = CODING / "eaton_theuer_labels.csv"
     if et_path.exists():
-        et = pd.read_csv(et_path, dtype=str).fillna("")
-        et["execution_number"] = et.execution_number.astype(int)
+        et = pd.read_csv(et_path, dtype=str, keep_default_na=False)
+        et = et[(et.execution_number != "") & (pd.to_numeric(et.text_similarity, errors="coerce") >= SAME_TEXT)]
+        et["execution_number"] = et.execution_number.astype(float).astype(int)
         et = sample.merge(et, on="execution_number").set_index("item_id")
-        for col, et_col in targets.items():
+        for col, et_col in {**targets, "condolence": "empathy"}.items():
             both = gold.index.intersection(et.index)
             g, e = gold.loc[both, col], et.loc[both, et_col].str.strip().str.lower()
             use = g.isin(["1", "0"]) & e.isin(["1", "0"])
-            et_rows.append({"construct": col, "n_overlap": len(both), "n_compared": int(use.sum()),
+            et_rows.append({"construct": col, "eaton_theuer_variable": et_col, "n_overlap": len(both),
+                            "n_compared": int(use.sum()),
                             "agreement": float((g[use] == e[use]).mean()) if use.any() else float("nan"),
                             "kappa": cohen_kappa(g[use], e[use], ("1", "0")),
                             "both_1": int(((g[use] == "1") & (e[use] == "1")).sum()),

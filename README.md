@@ -14,7 +14,7 @@ Eaton & Theuer (2009) coded these statements by hand, with two-coder kappas of .
 
 The error analysis is the main contribution: it shows which look-alikes each method counts as apology or innocence, and so what a reported count would actually measure. That is the groundwork for later work on psychological expression in last statements.
 
-**Status:** version 1.2 frozen on 9 November 2026 (`protocol_lock.json`). Version 1.3, which adds the BERT classifier, is a draft under review by the supervising professor; Eaton & Theuer's codes have been requested. Human coding starts once version 1.3 is frozen. Details: [study/measurement_validity/](study/measurement_validity/README.md).
+**Status:** version 1.2 frozen on 9 November 2026 (`protocol_lock.json`). Version 1.3, which adds the BERT classifier, is a draft under review by the supervising professor. Eaton & Theuer's codes arrived on 27 November 2026: 1,102 coded statements from 34 states and federal cases, 313 of them Texas statements outside the study sample. Human coding starts once version 1.3 is frozen. Details: [study/measurement_validity/](study/measurement_validity/README.md).
 
 ## Data
 

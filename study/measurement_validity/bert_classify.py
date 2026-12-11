@@ -3,14 +3,17 @@
 Trains on human-coded statements outside the study sample and predicts the 150 sample items.
 Run on a GPU (Colab) after both coders have finished the study sample:
 
-    python study/measurement_validity/bert_classify.py --labels eaton_theuer   # primary
-    python study/measurement_validity/bert_classify.py --labels own            # fallback
+    python study/measurement_validity/bert_classify.py --labels eaton_theuer       # primary
+    python study/measurement_validity/bert_classify.py --labels eaton_theuer_all   # all states
+    python study/measurement_validity/bert_classify.py --labels own                # fallback
 
 Training labels:
-  eaton_theuer   coding/eaton_theuer_labels.csv (execution_number, apology, innocence as 1/0/u),
-                 converted from Eaton & Theuer's codes; statements in the study sample are dropped
-  own            coding/train_A_completed.xlsx and train_B_completed.xlsx (140 statements each,
-                 frozen codebook, items in training_sample.csv)
+  eaton_theuer      Texas rows of coding/eaton_theuer_labels.csv (written by import_eaton_theuer.py),
+                    with the texts Eaton & Theuer coded; statements in the study sample are dropped
+  eaton_theuer_all  all states in the same file
+  own               coding/train_A_completed.xlsx and train_B_completed.xlsx (140 statements each,
+                    frozen codebook, items in training_sample.csv); used only if the authors'
+                    codes cannot be used
 
 Writes outputs/bert_predictions_<labels>.csv (item_id, construct, training_size, seed, prob)
 and outputs/bert_run_<labels>.json (model revision, library versions, training counts).
@@ -54,8 +57,8 @@ def texts_by_execution():
 
 
 def training_labels(source):
-    """Training labels as strings 1/0/u indexed by execution_number, the number of study-sample
-    statements dropped, and which coder labelled each statement (None for Eaton & Theuer)."""
+    """Training labels as strings 1/0/u, the number of study-sample statements dropped, which coder
+    labelled each statement (None for Eaton & Theuer), and the training text for each statement."""
     sample = set(pd.read_csv(HERE / "sample.csv").execution_number)
     coders = None
     if source == "own":
@@ -72,23 +75,29 @@ def training_labels(source):
         dropped = labels.index.isin(sample).sum()
         if dropped:
             raise SystemExit(f"{dropped} training statements are in the study sample.")
+        texts = texts_by_execution().reindex(labels.index)
     else:
-        labels = pd.read_csv(CODING / "eaton_theuer_labels.csv", dtype=str)
-        labels["execution_number"] = labels.execution_number.astype(int)
-        duplicated = sorted(set(labels.execution_number[labels.execution_number.duplicated()]))
+        # Eaton & Theuer's own texts: the codes belong to the text they coded (see import_eaton_theuer.py).
+        et = pd.read_csv(CODING / "eaton_theuer_labels.csv", dtype=str, keep_default_na=False)
+        et["et_id"] = et.et_id.astype(int)
+        if et.et_id.duplicated().any():
+            raise SystemExit("Rows appear more than once in the converted codes.")
+        numbers = pd.to_numeric(et.execution_number.where(et.execution_number != ""), errors="raise")
+        duplicated = sorted(set(numbers.dropna()[numbers.dropna().duplicated()].astype(int)))
         if duplicated:
             raise SystemExit(f"Execution numbers appear more than once in the converted codes: {duplicated[:10]}")
-        unknown = sorted(set(labels.execution_number) - set(texts_by_execution().index))
-        if unknown:
-            raise SystemExit(f"Execution numbers not in the corpus: {unknown[:10]}; fix the matching first.")
-        labels = labels.set_index("execution_number")[list(methods.CONSTRUCTS)]
-        dropped = int(labels.index.isin(sample).sum())
-        labels = labels[~labels.index.isin(sample)]
+        if source == "eaton_theuer":
+            et, numbers = et[et.state == "TX"], numbers[et.state == "TX"]
+        in_sample = numbers.isin(sample)
+        dropped = int(in_sample.sum())
+        et = et[~in_sample & (et.text.str.strip() != "")]
+        labels = et.set_index("et_id")[list(methods.CONSTRUCTS)]
+        texts = et.set_index("et_id").text
     labels = labels.fillna("").apply(lambda c: c.str.strip().str.lower().replace({"1.0": "1", "0.0": "0"}))
     bad = set(labels.stack()) - {"1", "0", "u"}
     if bad:
         raise SystemExit(f"Training labels must be 1, 0 or u; found {sorted(bad)}")
-    return labels, int(dropped), coders
+    return labels, int(dropped), coders, texts
 
 
 def has_both_classes(labels):
@@ -195,7 +204,7 @@ def run(source, model_name=MODEL, seeds=SEEDS):
     texts = texts_by_execution()
     sample = pd.read_csv(HERE / "sample.csv")
     test_texts = sample.execution_number.map(texts).tolist()
-    labels, dropped, coders = training_labels(source)
+    labels, dropped, coders, train_texts = training_labels(source)
 
     rows, counts, revision, skipped = [], {}, None, []
     for construct in methods.CONSTRUCTS:
@@ -215,7 +224,7 @@ def run(source, model_name=MODEL, seeds=SEEDS):
                 print(f"{construct}: {size} statements hold a single class; run skipped")
                 continue
             for seed in seeds:
-                probs, revision = train_and_predict(model_name, subset.index.map(texts).tolist(),
+                probs, revision = train_and_predict(model_name, train_texts.loc[subset.index].tolist(),
                                                     subset.tolist(), test_texts, seed, device)
                 rows += [{"item_id": i, "construct": construct, "training_size": size, "seed": seed, "prob": p}
                          for i, p in zip(sample.item_id, probs)]
@@ -237,7 +246,7 @@ def run(source, model_name=MODEL, seeds=SEEDS):
 if __name__ == "__main__":
     import freeze
     parser = argparse.ArgumentParser()
-    parser.add_argument("--labels", choices=["own", "eaton_theuer"], required=True)
+    parser.add_argument("--labels", choices=["eaton_theuer", "eaton_theuer_all", "own"], required=True)
     parser.add_argument("--allow-unfrozen", action="store_true",
                         help="run even if the design differs from protocol_lock.json (for testing only)")
     args = parser.parse_args()

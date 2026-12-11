@@ -1,0 +1,137 @@
+{
+  "received": "2026-11-27",
+  "statements": 1102,
+  "federal_excluded": 4,
+  "without_word_file": 19,
+  "texas": {
+    "statements": 458,
+    "matched_to_tdcj": 458,
+    "matched_but_not_in_corpus": 5,
+    "matches_checked_by_text": [
+      {
+        "et_id": 24,
+        "execution_number": 8,
+        "how": "corrected",
+        "text_similarity": 1.0
+      },
+      {
+        "et_id": 42,
+        "execution_number": 13,
+        "how": "corrected",
+        "text_similarity": 0.769
+      },
+      {
+        "et_id": 50,
+        "execution_number": 23,
+        "how": "corrected",
+        "text_similarity": 0.958
+      },
+      {
+        "et_id": 327,
+        "execution_number": 107,
+        "how": "corrected",
+        "text_similarity": 1.0
+      },
+      {
+        "et_id": 374,
+        "execution_number": 127,
+        "how": "swapped_names",
+        "text_similarity": 0.943
+      },
+      {
+        "et_id": 618,
+        "execution_number": 227,
+        "how": "last_name_year",
+        "text_similarity": 0.875
+      },
+      {
+        "et_id": 652,
+        "execution_number": 223,
+        "how": "corrected",
+        "text_similarity": 1.0
+      },
+      {
+        "et_id": 766,
+        "execution_number": 287,
+        "how": "corrected",
+        "text_similarity": 1.0
+      },
+      {
+        "et_id": 1040,
+        "execution_number": 369,
+        "how": "last_name_year",
+        "text_similarity": 1.0
+      },
+      {
+        "et_id": 1046,
+        "execution_number": 361,
+        "how": "corrected",
+        "text_similarity": 1.0
+      },
+      {
+        "et_id": 1158,
+        "execution_number": 434,
+        "how": "corrected",
+        "text_similarity": 1.0
+      },
+      {
+        "et_id": 1170,
+        "execution_number": 443,
+        "how": "last_name_year",
+        "text_similarity": 0.979
+      },
+      {
+        "et_id": 1192,
+        "execution_number": 453,
+        "how": "corrected",
+        "text_similarity": 0.973
+      }
+    ],
+    "text_similarity_with_tdcj": {
+      "median": 1.0,
+      "share_at_least_0.8": 0.8957871396895787
+    },
+    "in_study_sample": 144,
+    "in_study_sample_same_text": 129
+  },
+  "training": {
+    "texas": {
+      "statements": 313,
+      "apology": {
+        "1": 103,
+        "0": 210,
+        "u": 0
+      },
+      "innocence": {
+        "1": 56,
+        "0": 257,
+        "u": 0
+      },
+      "empathy": {
+        "1": 76,
+        "0": 237,
+        "u": 0
+      }
+    },
+    "all_states": {
+      "statements": 936,
+      "states": 34,
+      "apology": {
+        "1": 276,
+        "0": 659,
+        "u": 1
+      },
+      "innocence": {
+        "1": 130,
+        "0": 805,
+        "u": 1
+      },
+      "empathy": {
+        "1": 134,
+        "0": 801,
+        "u": 1
+      }
+    }
+  },
+  "labels_sha256": "26f338292265384323a76c71dfc1b70cb9dc7cb8c48a695103398de364c98db1"
+}
