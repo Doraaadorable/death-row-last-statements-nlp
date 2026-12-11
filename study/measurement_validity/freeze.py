@@ -25,6 +25,8 @@ FROZEN = [
     "study/measurement_validity/llm_classify.py",
     "study/measurement_validity/bert_classify.py",
     "study/measurement_validity/tfidf_classify.py",
+    "study/measurement_validity/import_eaton_theuer.py",
+    "study/measurement_validity/eaton_theuer_matching.json",
     "study/measurement_validity/make_training_sample.py",
     "study/measurement_validity/training_sample.csv",
     "study/measurement_validity/freeze.py",
@@ -35,8 +37,9 @@ FROZEN = [
 RESULT_FILES = ["coding/coder_A_completed.xlsx", "coding/coder_B_completed.xlsx", "outputs/agreement.csv",
                 "outputs/llm_predictions.csv", "outputs/method_metrics.csv",
                 "coding/train_A_completed.xlsx", "coding/train_B_completed.xlsx",
-                "outputs/bert_predictions_eaton_theuer.csv", "outputs/bert_predictions_own.csv",
-                "outputs/tfidf_predictions_eaton_theuer.csv", "outputs/tfidf_predictions_own.csv"]
+                "outputs/bert_predictions_eaton_theuer.csv", "outputs/bert_predictions_eaton_theuer_all.csv",
+                "outputs/bert_predictions_own.csv", "outputs/tfidf_predictions_eaton_theuer.csv",
+                "outputs/tfidf_predictions_eaton_theuer_all.csv", "outputs/tfidf_predictions_own.csv"]
 
 
 def sha(path):
