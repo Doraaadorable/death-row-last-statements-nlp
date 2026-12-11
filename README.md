@@ -9,12 +9,12 @@ Eaton & Theuer (2009) coded these statements by hand, with two-coder kappas of .
 - **Sample:** 150 statements drawn at random from the 430 outside the 50-statement development sample that both coders have read. 35 appear in earlier project records and are analysed as a separate group.
 - **Reference standard:** two coders work independently with a codebook built on Eaton & Theuer's definitions; kappa is reported before adjudication.
 - **Methods compared:** a keyword dictionary, two decision rules on the project's six-topic NMF model, and a zero-shot LLM (`claude-opus-5-5`), all frozen before coding. Results apply to these specific rules.
-- **Proposed addition (draft version 1.3):** a BERT classifier trained on Eaton & Theuer's expert codes, against a TF-IDF logistic-regression baseline trained on the same labels, with condolence coded separately so that their broader apology variable can be approximated.
+- **Supervised method (version 1.3):** a BERT classifier trained on Eaton & Theuer's expert codes (Texas, and all states as a comparison), against a TF-IDF logistic-regression baseline trained on the same labels, with condolence coded separately so that their broader apology variable can be approximated.
 - **Outputs:** precision, recall and F1 with bootstrap intervals, and a categorised account of every error.
 
 The error analysis is the main contribution: it shows which look-alikes each method counts as apology or innocence, and so what a reported count would actually measure. That is the groundwork for later work on psychological expression in last statements.
 
-**Status:** version 1.2 frozen on 9 November 2026 (`protocol_lock.json`). Version 1.3, which adds the BERT classifier, is a draft under review by the supervising professor. Eaton & Theuer's codes arrived on 27 November 2026: 1,102 coded statements from 34 states and federal cases, 313 of them Texas statements outside the study sample. Human coding starts once version 1.3 is frozen. Details: [study/measurement_validity/](study/measurement_validity/README.md).
+**Status:** version 1.3, which adds the BERT classifier, frozen on 11 December 2026 (`protocol_lock.json`). Eaton & Theuer's codes arrived on 27 November 2026: 1,102 coded statements from 34 states and federal cases, 313 of them Texas statements outside the study sample. Human coding of the 150 test statements is under way. Details: [study/measurement_validity/](study/measurement_validity/README.md).
 
 ## Data
 

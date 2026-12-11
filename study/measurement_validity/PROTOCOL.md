@@ -1,6 +1,6 @@
 # Protocol: measuring apology and innocence claims in last statements
 
-**Version 1.3: draft under review by the supervising professor.** The last frozen version is 1.2 (`protocol_lock.json`; versions 1.0 and 1.1 in `protocol_lock_v1.0.json` and `protocol_lock_v1.1.json`). Version 1.3 will be frozen with the codebook, samples and method code before coding begins, and this paragraph updated. Changes are listed under Amendments and Deviations.
+**Version 1.3, frozen on 11 December 2026 before coding began** (`protocol_lock.json`; earlier versions in `protocol_lock_v1.0.json`, `protocol_lock_v1.1.json` and `protocol_lock_v1.2.json`). Changes are listed under Amendments and Deviations.
 
 ## Question
 
