@@ -1,6 +1,6 @@
 # Codebook: apology, condolence and innocence claims
 
-Version 1.1: draft for protocol version 1.3, under review. Version 1.0, without the condolence variable, is the frozen version in `protocol_lock.json`. Do not edit after coding starts. Any later change needs a new version and a note in the protocol.
+Version 1.1, frozen with protocol version 1.3 on 11 December 2026. Version 1.0 had no condolence variable. Do not edit after coding starts. Any later change needs a new version and a note in the protocol.
 
 These definitions build on Eaton & Theuer (2009, pp. 334–335), who code apology, remorse, forgiveness requests, empathy, responsibility, admission of guilt, innocence, accident and excuse as separate variables. Where this codebook deliberately differs, the difference is listed at the end.
 
